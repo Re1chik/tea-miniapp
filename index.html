@@ -58,6 +58,7 @@
 <body>
   <div id="app"><div class="empty">Загрузка данных...</div></div>
       <script>
+      <script>
     function getTg() {
       return (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     }
@@ -66,6 +67,7 @@
     let selectedIdx = 0;
     let activeTab = "prof";
     let showRewards = false;
+    let userId = 0;
 
     function decodeUrlData() {
       try {
@@ -81,26 +83,22 @@
 
     function saveCache(obj) {
       const s = JSON.stringify(obj);
-      try { localStorage.setItem("tea_full_cache_v2", s); } catch (e) {}
+      try { localStorage.setItem("tea_full_cache_v3", s); } catch (e) {}
       const tg = getTg();
-      if (tg && tg.CloudStorage) {
-        try { tg.CloudStorage.setItem("tea_full_cache_v2", s); } catch (e) {}
-      }
+      if (tg && tg.CloudStorage) { try { tg.CloudStorage.setItem("tea_full_cache_v3", s); } catch (e) {} }
     }
 
     function loadCache(cb) {
       let loc = null;
-      try { const r = localStorage.getItem("tea_full_cache_v2"); if (r) loc = JSON.parse(r); } catch (e) {}
+      try { const r = localStorage.getItem("tea_full_cache_v3"); if (r) loc = JSON.parse(r); } catch (e) {}
       const tg = getTg();
       if (tg && tg.CloudStorage) {
         try {
-          tg.CloudStorage.getItem("tea_full_cache_v2", (err, val) => {
+          tg.CloudStorage.getItem("tea_full_cache_v3", (err, val) => {
             if (!err && val) {
               try {
                 const cd = JSON.parse(val);
-                if (cd && Array.isArray(cd.chats) && cd.chats.length) {
-                  if (!loc || (cd.ts || 0) >= (loc.ts || 0)) return cb(cd);
-                }
+                if (cd && Array.isArray(cd.chats) && cd.chats.length) return cb(cd);
               } catch (e) {}
             }
             cb(loc);
@@ -117,17 +115,6 @@
       const p = n => String(n).padStart(2, "0");
       return p(h) + ":" + p(m) + ":" + p(s);
     }
-
-         let botUsername = "";
-
-    function toUrlB64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let bin = "";
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-    }
-
-        let userId = 0;
 
     function showToast(txt) {
       if (!txt) return;
@@ -178,36 +165,19 @@
       callApi(act, extra);
     }
 
-      const payloadObj = Object.assign({ cid: c.id, act: act }, extra || {});
-      const payloadStr = JSON.stringify(payloadObj);
-
-      if (botUsername && typeof tg.openTelegramLink === "function") {
-        const b64 = toUrlB64(payloadStr);
-        tg.openTelegramLink("https://t.me" + "/" + botUsername + "?start=wa_" + b64);
-        if (typeof tg.close === "function") tg.close();
-        return;
-      }
-
-      if (typeof tg.sendData === "function") {
-        tg.sendData(payloadStr);
-      }
-    }
-
-
     window.onChatChange = function(sel) { selectedIdx = parseInt(sel.value, 10) || 0; showRewards = false; render(); };
     window.setTab = function(tab) { activeTab = tab; showRewards = false; render(); };
     window.toggleRewards = function(v) { showRewards = v; render(); };
     window.doExchange = function() {
       const val = parseInt((document.getElementById("exInp") || {}).value || "0", 10);
-      if (!val || val <= 0) return alert("Введите число больше 0!");
+      if (!val || val <= 0) return showToast("Введите число больше 0!");
       sendAct("ex", { val: val });
     };
     window.doBuyTag = function() {
       const val = ((document.getElementById("tagInp") || {}).value || "").trim();
-      if (!val) return alert("Введите желаемый тег!");
+      if (!val) return showToast("Введите желаемый тег!");
       sendAct("tag", { val: val.slice(0, 16) });
-    };
-    function renderProfile(c, now) {
+    };    function renderProfile(c, now) {
       const rem = Math.max(0, c.next_hv - now), tStr = fmtTime(rem);
       const fertRem = Math.max(0, (c.fert_until || 0) - now);
       const fertTxt = fertRem > 0 ? ("Активен (" + fmtTime(fertRem) + ")") : "Не активен";
@@ -271,7 +241,7 @@
     function render() {
       const root = document.getElementById("app");
       if (!chats.length) {
-        root.innerHTML = '<div class="empty">Нет данных о чатах.<br>Отправьте <b>/app</b> в ЛС бота для синхронизации.</div>';
+        root.innerHTML = '<div class="empty">Нет данных о чатах.<br>Откройте через <b>/panel ➔ Другое</b> или напишите команду сбора в группе.</div>';
         return;
       }
       if (selectedIdx >= chats.length) selectedIdx = 0;
