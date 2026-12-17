@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Игровой Mini App</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    :root {
+      --bg: var(--tg-theme-bg-color, #18181b);
+      --sec-bg: var(--tg-theme-secondary-bg-color, #27272a);
+      --text: var(--tg-theme-text-color, #f4f4f5);
+      --hint: var(--tg-theme-hint-color, #a1a1aa);
+      --btn: var(--tg-theme-button-color, #3b82f6);
+      --btn-text: var(--tg-theme-button-text-color, #ffffff);
+      --ok: #22c55e;
+      --warn: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
+    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .header h1 { font-size: 20px; font-weight: 700; }
+    .user-badge { font-size: 13px; color: var(--hint); background: var(--sec-bg); padding: 5px 10px; border-radius: 12px; }
+    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--hint); margin-bottom: 10px; }
+    .chat-list { display: flex; flex-direction: column; gap: 10px; }
+    .chat-card {
+      background: var(--sec-bg); border-radius: 16px; padding: 14px 16px;
+      border: 2px solid transparent; transition: 0.2s; cursor: pointer;
+    }
+    .chat-card.active { border-color: var(--btn); }
+    .chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .chat-title { font-size: 16px; font-weight: 600; }
+    .status-pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; }
+    .status-ready { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
+    .status-wait { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
+    .stats-row { display: flex; gap: 12px; font-size: 13px; color: var(--hint); }
+    .timer-box {
+      margin-top: 20px; background: var(--sec-bg); border-radius: 20px;
+      padding: 22px 16px; text-align: center;
+    }
+    .timer-label { font-size: 14px; color: var(--hint); margin-bottom: 6px; }
+    .timer-value { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; margin-bottom: 10px; }
+    .timer-ready { color: var(--ok); font-size: 26px; }
+    .stage-badge { display: inline-block; font-size: 12px; color: var(--hint); background: var(--bg); padding: 4px 12px; border-radius: 10px; }
+    .empty { text-align: center; color: var(--hint); padding: 40px 16px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>🌱 Мои чаты</h1>
+    <div class="user-badge" id="userName">Игрок</div>
+  </div>
+
+  <div id="content"></div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+      document.getElementById("userName").textContent = tg.initDataUnsafe.user.first_name;
+    }
+
+    function decodeData() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const raw = params.get("d");
+        if (!raw) return null;
+        const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64);
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    const payload = decodeData();
+    const chats = (payload && payload.chats) ? payload.chats : [];
+    let selectedIdx = 0;
+
+    function fmtTime(sec) {
+      if (sec <= 0) return null;
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      const pad = n => String(n).padStart(2, "0");
+      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function render() {
+      const root = document.getElementById("content");
+      if (!chats.length) {
+        root.innerHTML = `<div class="empty">У вас пока нет активных чатов.<br>Откройте Mini App через кнопку в /panel или напишите команду сбора в чате.</div>`;
+        return;
+      }
+
+      const now = Math.floor(Date.now() / 1000);
+      let listHtml = `<div class="section-title">Выберите чат</div><div class="chat-list">`;
+
+      chats.forEach((c, idx) => {
+        const rem = Math.max(0, c.next_hv - now);
+        const tStr = fmtTime(rem);
+        const activeCls = idx === selectedIdx ? "active" : "";
+        const pill = tStr
+          ? `<span class="status-pill status-wait">⏳ ${tStr}</span>`
+          : `<span class="status-pill status-ready">✅ Готово</span>`;
+
+        listHtml += `
+          <div class="chat-card ${activeCls}" onclick="selectChat(${idx})">
+            <div class="chat-top">
+              <div class="chat-title">${c.title}</div>
+              ${pill}
+            </div>
+            <div class="stats-row">
+              <span>${c.res_icon} ${c.res}</span>
+              <span>${c.curr_icon} ${c.curr}</span>
+              <span>${c.unit_icon} ${c.units} шт.</span>
+            </div>
+          </div>
+        `;
+      });
+      listHtml += `</div>`;
+
+      const cur = chats[selectedIdx];
+      const curRem = Math.max(0, cur.next_hv - now);
+      const curStr = fmtTime(curRem);
+
+      const timerHtml = `
+        <div class="timer-box">
+          <div class="timer-label">Таймер до сбора — <b>${cur.title}</b></div>
+          ${curStr
+            ? `<div class="timer-value">${curStr}</div>`
+            : `<div class="timer-value timer-ready">✅ Можно собирать!</div>`
+          }
+          <div class="stage-badge">🏔 ${cur.stage}</div>
+        </div>
+      `;
+
+      root.innerHTML = listHtml + timerHtml;
+    }
+
+    window.selectChat = function(idx) {
+      selectedIdx = idx;
+      if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      render();
+    };
+
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
