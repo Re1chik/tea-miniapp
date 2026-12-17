@@ -42,7 +42,7 @@
     .timer-value { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; margin-bottom: 10px; }
     .timer-ready { color: var(--ok); font-size: 26px; }
     .stage-badge { display: inline-block; font-size: 12px; color: var(--hint); background: var(--bg); padding: 4px 12px; border-radius: 10px; }
-    .empty { text-align: center; color: var(--hint); padding: 40px 16px; line-height: 1.5; }
+    .empty { background: var(--sec-bg); border-radius: 16px; text-align: center; color: var(--hint); padding: 28px 16px; line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -54,30 +54,32 @@
   <div id="content"></div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
-
-    if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-      document.getElementById("userName").textContent = tg.initDataUnsafe.user.first_name;
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        document.getElementById("userName").textContent = tg.initDataUnsafe.user.first_name;
+      }
     }
 
     function decodeData() {
       try {
         const params = new URLSearchParams(window.location.search);
         const raw = params.get("d");
-        if (!raw) return null;
-        const b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        if (!raw) return { error: "no_param" };
+        let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4 !== 0) b64 += "=";
         const bin = atob(b64);
         const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
-        return JSON.parse(new TextDecoder().decode(bytes));
+        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
       } catch (e) {
-        return null;
+        return { error: String(e) };
       }
     }
 
     const payload = decodeData();
-    const chats = (payload && payload.chats) ? payload.chats : [];
+    const chats = (payload && Array.isArray(payload.chats)) ? payload.chats : [];
     let selectedIdx = 0;
 
     function fmtTime(sec) {
@@ -92,7 +94,10 @@
     function render() {
       const root = document.getElementById("content");
       if (!chats.length) {
-        root.innerHTML = `<div class="empty">У вас пока нет активных чатов.<br>Откройте Mini App через кнопку в /panel или напишите команду сбора в чате.</div>`;
+        const hint = (payload && payload.error === "no_param")
+          ? "Для загрузки актуальных таймеров откройте приложение через кнопку <b>«📱 Открыть Mini App»</b> в меню бота (<b>/panel ➔ Другое</b>)."
+          : "У вас пока нет активных чатов в базе бота.<br>Напишите команду сбора в группе или откройте <b>/panel ➔ Другое</b>.";
+        root.innerHTML = `<div class="empty">${hint}</div>`;
         return;
       }
 
@@ -143,7 +148,7 @@
 
     window.selectChat = function(idx) {
       selectedIdx = idx;
-      if (tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
       render();
     };
 
