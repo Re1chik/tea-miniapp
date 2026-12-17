@@ -4,7 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Игровой Mini App</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script>
+    (function(){
+      var s = document.createElement('script');
+      s.src = 'https://telegram.org' + '/js/telegram-web-app.js';
+      s.async = false;
+      document.head.appendChild(s);
+    })();
+  </script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #18181b);
