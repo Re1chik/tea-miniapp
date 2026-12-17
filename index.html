@@ -207,7 +207,7 @@
       const p = c.perms || {}, rk = c.rank || 0, pls = c.players || [], bans = c.bans || [];
       let h = '<div class="card"><div class="card-hdr"><div class="card-title">🛠 Админ-меню</div><div class="badge">' + (rk >= 2 ? '🛡 Глав-админ' : '👮 Админ') + '</div></div>';
       if (rk >= 2 || p.cdall) {
-        h += '<button class="act-btn sec" style="margin-bottom:10px;" onclick="sendAct(\'adm_cdall\')">⏳ Сбросить КД сбора ВСЕМ игрокам</button>';
+        h += '<button class="act-btn sec" style="margin-bottom:10px;" data-act="adm_cdall" onclick="onBtn(this)">⏳ Сбросить КД сбора ВСЕМ игрокам</button>';
       }
       if (rk >= 2 || p.give) {
         h += '<div style="padding:10px 0;border-top:1px solid rgba(255,255,255,0.08);"><h4>➕ Начислить игроку</h4>' +
@@ -222,9 +222,9 @@
         h += '<div class="shop-item"><div class="shop-info"><h4>' + (pl.nick || pl.un || 'Игрок') + ' (' + pl.uid + ') ' + (pl.frz ? '❄️' : '') + (isBan ? '⛔' : '') + '</h4>' +
           '<p>' + c.res_icon + pl.res + ' | ' + c.curr_icon + pl.curr + ' | ' + c.unit_icon + pl.units + ' | Эт.' + pl.stg + '</p></div>' +
           '<div style="display:flex;gap:4px;">' +
-            '<button class="mini-btn" onclick="sendAct(\'adm_cdone\',{tuid:'+pl.uid+'})">⏳</button>' +
-            ((rk >= 2 || p.mod) ? '<button class="mini-btn" onclick="sendAct(\'adm_frz\',{tuid:'+pl.uid+'})">❄️</button>' : '') +
-            ((rk >= 2 || p.mod) ? '<button class="mini-btn err" onclick="sendAct(\'adm_ban\',{tuid:'+pl.uid+'})">⛔</button>' : '') +
+            '<button class="mini-btn" data-act="adm_cdone" data-tuid="'+pl.uid+'" onclick="onBtn(this)">⏳</button>' +
+            ((rk >= 2 || p.mod) ? '<button class="mini-btn" data-act="adm_frz" data-tuid="'+pl.uid+'" onclick="onBtn(this)">❄️</button>' : '') +
+            ((rk >= 2 || p.mod) ? '<button class="mini-btn err" data-act="adm_ban" data-tuid="'+pl.uid+'" onclick="onBtn(this)">⛔</button>' : '') +
           '</div></div>';
       });
       return h + '</div></div>';
@@ -234,10 +234,10 @@
       const cfg = c.cfg;
       if (!cfg) return '<div class="empty">Нет доступа к настройкам этого чата.</div>';
       let subNav = '<div class="tabs" style="margin-bottom:10px;">' +
-        '<button class="tab-btn '+(cfgSub==='mods'?'active':'')+'" onclick="setCfgSub(\'mods\')">🔌 Модули</button>' +
-        '<button class="tab-btn '+(cfgSub==='prm'?'active':'')+'" onclick="setCfgSub(\'prm\')">📊 Баланс</button>' +
-        '<button class="tab-btn '+(cfgSub==='itm'?'active':'')+'" onclick="setCfgSub(\'itm\')">🎁 Предметы</button>' +
-        '<button class="tab-btn '+(cfgSub==='adm'?'active':'')+'" onclick="setCfgSub(\'adm\')">👮 Админы</button></div>';
+        '<button class="tab-btn '+(cfgSub==='mods'?'active':'')+'" data-sub="mods" onclick="setCfgSub(this.dataset.sub)">🔌 Модули</button>' +
+        '<button class="tab-btn '+(cfgSub==='prm'?'active':'')+'" data-sub="prm" onclick="setCfgSub(this.dataset.sub)">📊 Баланс</button>' +
+        '<button class="tab-btn '+(cfgSub==='itm'?'active':'')+'" data-sub="itm" onclick="setCfgSub(this.dataset.sub)">🎁 Предметы</button>' +
+        '<button class="tab-btn '+(cfgSub==='adm'?'active':'')+'" data-sub="adm" onclick="setCfgSub(this.dataset.sub)">👮 Админы</button></div>';
 
       let body = '';
       if (cfgSub === 'mods') {
@@ -245,7 +245,7 @@
         Object.keys(mNames).forEach(k => {
           const on = cfg.mods[k] !== false;
           body += '<div class="shop-item"><div class="shop-info"><h4>' + mNames[k] + '</h4></div>' +
-            '<button class="mini-btn '+(on?'ok':'err')+'" onclick="sendAct(\'cfg_mod\',{key:\''+k+'\'})">'+(on?'✅ Вкл':'❌ Выкл')+'</button></div>';
+            '<button class="mini-btn '+(on?'ok':'err')+'" data-act="cfg_mod" data-key="'+k+'" onclick="onBtn(this)">'+(on?'✅ Вкл':'❌ Выкл')+'</button></div>';
         });
       } else if (cfgSub === 'prm') {
         const pKeys = {cooldown_sec:"КД сбора (сек)",base_min:"Мин. сбор",base_max:"Макс. сбор",exchange_res:"Ресурса за 1 вал.",unit_base_price:"Баз. цена юнита",fert_price:"Цена ускорителя",shield_price:"Цена защиты",tag_price:"Цена смены тега"};
@@ -258,7 +258,7 @@
         (c.all_items || []).forEach(it => {
           const st = it.col ? '🏺' : (it.frz ? '❄️' : '🟢');
           body += '<div class="shop-item"><div class="shop-info"><h4>'+st+' #'+it.id+' '+it.name+'</h4><p>'+(it.et==='add'?'+'+it.ev:'+'+it.ev+'×')+' | Крафт: '+it.cc+'шт</p></div>' +
-            '<div style="display:flex;gap:4px;"><button class="mini-btn" onclick="sendAct(\'cfg_itog\',{iid:'+it.id+'})">❄️</button><button class="mini-btn err" onclick="sendAct(\'cfg_idel\',{iid:'+it.id+'})">🗑</button></div></div>';
+            '<div style="display:flex;gap:4px;"><button class="mini-btn" data-act="cfg_itog" data-iid="'+it.id+'" onclick="onBtn(this)">❄️</button><button class="mini-btn err" data-act="cfg_idel" data-iid="'+it.id+'" onclick="onBtn(this)">🗑</button></div></div>';
         });
       } else if (cfgSub === 'adm') {
         body += '<div class="input-row" style="margin-bottom:10px;"><input id="roleUid" type="number" class="txt-in" placeholder="ID пользователя..." />' +
@@ -270,6 +270,43 @@
       }
       return '<div class="card"><div class="card-hdr"><div class="card-title">⚙️ Настройки чата</div></div>' + subNav + body + '</div>';
     }
+
+    function renderOther() {
+      const o = appState.other || {};
+      let h = '<div class="card"><div class="card-hdr"><div class="card-title">📦 Другое</div></div>';
+      if (!o.is_wl) {
+        if (o.has_req) h += '<p style="font-size:13px;color:var(--hint);margin-bottom:10px;">⏳ Ваша заявка на добавление бота на рассмотрении.</p>';
+        else h += '<div style="margin-bottom:12px;"><h4>➕ Запросить доступ (добавить бота в чат)</h4><div class="input-row"><input id="reqLink" class="txt-in" placeholder="Ссылка на чат или @username..." /><button class="mini-btn" onclick="doReqAdd()">Отправить</button></div></div>';
+      }
+      h += '<div style="margin-bottom:12px;"><h4>💡 Предложить идею / улучшение</h4><div class="input-row"><input id="sugTxt" class="txt-in" placeholder="Опишите идею..." /><button class="mini-btn" onclick="doSuggest()">Отправить</button></div></div>';
+
+      if (o.is_owner) {
+        h += '<div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;"><h4>👑 Панель владельца</h4>';
+        (o.add_reqs || []).forEach(r => {
+          h += '<div class="shop-item"><div class="shop-info"><h4>📩 Заявка #'+r.id+' от '+r.uid+'</h4><p>'+r.link+'</p></div>' +
+            '<div style="display:flex;gap:4px;"><button class="mini-btn ok" data-act="oth_addreq" data-rid="'+r.id+'" data-op="ok" onclick="onBtn(this)">✅</button><button class="mini-btn err" data-act="oth_addreq" data-rid="'+r.id+'" data-op="no" onclick="onBtn(this)">❌</button></div></div>';
+        });
+        (o.sugs || []).forEach(sg => {
+          h += '<div class="shop-item"><div class="shop-info"><h4>💡 #'+sg.id+' ('+(sg.st===1?'В работе':'Новое')+')</h4><p>'+sg.txt+'</p></div>' +
+            '<div style="display:flex;gap:4px;">'+(sg.st===0?'<button class="mini-btn" data-act="oth_sug" data-sid="'+sg.id+'" data-op="acc" onclick="onBtn(this)">🛠</button>':'')+'<button class="mini-btn ok" data-act="oth_sug" data-sid="'+sg.id+'" data-op="done" onclick="onBtn(this)">✅</button></div></div>';
+        });
+        h += '<div class="input-row" style="margin-top:8px;"><input id="wlUid" type="number" class="txt-in" placeholder="ID для белого списка" /><input id="wlUses" type="number" class="txt-in" style="max-width:70px;" value="1" /><button class="mini-btn" onclick="doWl()">🔑</button></div>';
+        h += '</div>';
+      }
+      return h + '</div>';
+    }
+
+    window.onBtn = function(el) {
+      const d = el.dataset;
+      const extra = {};
+      if (d.tuid) extra.tuid = parseInt(d.tuid, 10);
+      if (d.iid) extra.iid = parseInt(d.iid, 10);
+      if (d.rid) extra.rid = parseInt(d.rid, 10);
+      if (d.sid) extra.sid = parseInt(d.sid, 10);
+      if (d.key) extra.key = d.key;
+      if (d.op) extra.op = d.op;
+      sendAct(d.act, extra);
+    };
 
     function renderOther() {
       const o = appState.other || {};
