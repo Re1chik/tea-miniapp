@@ -4,14 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Игровой Mini App</title>
-  <script>
-    (function(){
-      var s = document.createElement('script');
-      s.src = 'https://telegram.org' + '/js/telegram-web-app.js';
-      s.async = false;
-      document.head.appendChild(s);
-    })();
-  </script>
+  <script src="https://telegram.org"></script>
   <style>
     :root {
       --bg: var(--tg-theme-bg-color, #18181b);
@@ -64,7 +57,7 @@
 </head>
 <body>
   <div id="app"><div class="empty">Загрузка данных...</div></div>
-    <script>
+      <script>
     function getTg() {
       return (window.Telegram && window.Telegram.WebApp) ? window.Telegram.WebApp : null;
     }
@@ -129,13 +122,15 @@
       const c = chats[selectedIdx];
       if (!c) return;
       const tg = getTg();
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-      const payload = JSON.stringify(Object.assign({ cid: c.id, act: act }, extra || {}));
-      if (tg && typeof tg.sendData === "function") {
-        tg.sendData(payload);
-      } else {
-        alert("Telegram WebApp API не загружен. Проверьте подключение скрипта.");
+      if (!tg) { alert("Откройте приложение внутри Telegram."); return; }
+      if (!tg.initData) {
+        const msg = "Чтобы нажимать кнопки действий, откройте Mini App через команду /app в ЛС бота.";
+        if (tg.showAlert) tg.showAlert(msg); else alert(msg);
+        return;
       }
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      const payload = JSON.stringify(Object.assign({ cid: c.id, act: act }, extra || {}));
+      tg.sendData(payload);
     }
 
     window.onChatChange = function(sel) { selectedIdx = parseInt(sel.value, 10) || 0; showRewards = false; render(); };
@@ -151,6 +146,109 @@
       if (!val) return alert("Введите желаемый тег!");
       sendAct("tag", { val: val.slice(0, 16) });
     };
+    function renderProfile(c, now) {
+      const rem = Math.max(0, c.next_hv - now), tStr = fmtTime(rem);
+      const fertRem = Math.max(0, (c.fert_until || 0) - now);
+      const fertTxt = fertRem > 0 ? ("Активен (" + fmtTime(fertRem) + ")") : "Не активен";
+      const pityTxt = (c.fails >= 2) ? "гарант" : ((c.fails || 0) + "/2");
+      const mods = c.mods || {};
+      let btns = '<div class="btn-row">';
+      if (mods.harvest !== false) btns += '<button class="act-btn ' + (rem === 0 ? 'ok' : '') + '" onclick="sendAct(\'hv\')">' + c.res_icon + ' ' + (c.tx.harv_btn || 'Собрать') + '</button>';
+      if (mods.water !== false) btns += '<button class="act-btn sec" onclick="sendAct(\'wt\')">🎲 ' + (c.tx.water_btn || 'Бонус') + '</button>';
+      btns += '</div>';
+      const timerEl = tStr ? '<div class="timer-val" id="liveTimer">' + tStr + '</div>' : '<div class="timer-val timer-ok">✅ Готов к сбору!</div>';
+      return '<div class="card"><div class="card-hdr"><div class="card-title">' + c.unit_icon + ' ' + (c.tx.menu_title || 'Профиль') + '</div><div class="badge">🏔 ' + c.stage + '</div></div>' +
+        '<div class="stat-grid"><div class="stat-item"><div class="stat-lbl">' + c.res_icon + ' ' + (c.names.res || 'Ресурс') + '</div><div class="stat-val">' + c.res_fmt + '</div></div>' +
+        '<div class="stat-item"><div class="stat-lbl">' + c.curr_icon + ' ' + (c.names.curr || 'Валюта') + '</div><div class="stat-val">' + c.curr + '</div></div>' +
+        '<div class="stat-item"><div class="stat-lbl">' + c.unit_icon + ' ' + (c.names.unit || 'Юниты') + '</div><div class="stat-val">' + c.units + ' шт. (×' + c.mult + ')</div></div>' +
+        '<div class="stat-item"><div class="stat-lbl">🔥 Стрик</div><div class="stat-val">' + c.streak + ' дн.</div></div></div>' +
+        '<div class="timer-box"><div style="font-size:12px;color:var(--hint);margin-bottom:4px;">До следующего сбора</div>' + timerEl + '</div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_shield || '🛡 Защита') + '</span><span class="info-v">' + c.shields + '/5</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_fert || '⚡ Ускоритель') + '</span><span class="info-v">' + fertTxt + '</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_bonus || '🎲 Эффект бонуса') + '</span><span class="info-v">' + c.w_eff + ' (' + pityTxt + ')</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_tries || '📊 Попыток сегодня') + '</span><span class="info-v">' + c.uses_left + ' из ' + c.water_limit + '</span></div>' + btns + '</div>';
+    }
+
+    function renderShop(c) {
+      const mods = c.mods || {};
+      if (showRewards) {
+        return '<div class="card"><div class="card-hdr"><div class="card-title">🏆 Награды</div><div class="badge">' + c.curr_icon + ' ' + c.curr + '</div></div>' +
+          '<div class="shop-info" style="margin-bottom:10px;"><h4>🏷 Смена тега — ' + c.tag_price + ' ' + c.names.curr + '</h4><p>До 16 символов в группе</p></div>' +
+          '<div class="input-row"><input class="txt-in" id="tagInp" maxlength="16" placeholder="Новый тег..." /><button class="mini-btn" onclick="doBuyTag()">Купить</button></div>' +
+          '<button class="act-btn sec" style="margin-top:14px;" onclick="toggleRewards(false)">🔙 Назад</button></div>';
+      }
+      let h = '<div class="card"><div class="card-hdr"><div class="card-title">🛒 ' + (c.tx.shop_title || 'Магазин') + '</div><div class="badge">' + c.res_icon + ' ' + c.res_fmt + ' | ' + c.curr_icon + ' ' + c.curr + '</div></div>';
+      if (mods.exchange !== false) {
+        const maxC = Math.floor(c.res_raw / (c.ex_rate || 1000));
+        h += '<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><div class="shop-info"><h4>' + c.curr_icon + ' Обмен (' + c.ex_rate_fmt + ' = 1)</h4><p>Хватит на: <b>' + maxC + '</b> ' + c.names.curr + '</p></div><div class="input-row"><input class="txt-in" id="exInp" type="number" min="1" placeholder="Кол-во..." /><button class="mini-btn" onclick="doExchange()">Обменять</button></div></div>';
+      }
+      if (c.lock_units && c.reached_req) {
+        h += '<div class="shop-item"><div class="shop-info"><h4>🏔 Этап «' + c.next_stage + '»</h4><p>Достигнут лимит юнитов!</p></div><button class="mini-btn" onclick="sendAct(\'stg\')">Перейти</button></div>';
+      } else {
+        if (mods.units !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + c.unit_icon + ' ' + (c.tx.shop_buy || 'Юнит') + ' #' + (c.units + 1) + '</h4><p>Повышает множитель</p></div><button class="mini-btn" onclick="sendAct(\'tr\')">' + c.u_price + ' ' + c.curr_icon + '</button></div>';
+        if (!c.lock_units && c.has_next) h += '<div class="shop-item"><div class="shop-info"><h4>🏔 Этап «' + c.next_stage + '»</h4><p>Нужно: ' + c.req_units + ' юн., ' + c.req_curr + ' вал.</p></div><button class="mini-btn" onclick="sendAct(\'stg\')">Перейти</button></div>';
+      }
+      if (mods.fert !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + (c.tx.fert_name || '⚡ Ускоритель (24ч)') + '</h4><p>Снижает время ожидания</p></div><button class="mini-btn" onclick="sendAct(\'mn\')">' + c.fert_price + ' ' + c.curr_icon + '</button></div>';
+      if (mods.shield !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + (c.tx.shield_name || '🛡 Защита стрика') + '</h4><p>Спасает серию (' + c.shields + '/5)</p></div><button class="mini-btn" onclick="sendAct(\'sd\')">' + c.shield_price + ' ' + c.curr_icon + '</button></div>';
+      if (mods.tag_reward !== false) h += '<div class="shop-item"><div class="shop-info"><h4>🏆 Награды</h4><p>Смена тега и бонусы</p></div><button class="mini-btn" onclick="toggleRewards(true)">Открыть</button></div>';
+      return h + '</div>';
+    }
+
+    function renderInventory(c) {
+      const inv = c.inv || [];
+      let h = '<div class="card"><div class="card-hdr"><div class="card-title">🎒 Инвентарь</div><div class="badge">+' + c.item_flat + ' | +' + c.item_mult + '×</div></div>';
+      if (!inv.length) return h + '<p style="color:var(--hint);font-size:13px;text-align:center;padding:16px 0;">Инвентарь пуст.</p></div>';
+      let craftBtns = [];
+      inv.forEach(g => {
+        h += '<div class="inv-group"><div class="inv-hdr"><span>' + g.name + '</span><span class="badge">' + g.bonus + '</span></div><div class="inv-rars">' + g.rars + '</div></div>';
+        if (Array.isArray(g.crafts)) g.crafts.forEach(cr => craftBtns.push('<button class="mini-btn" style="width:100%;margin-top:6px;" onclick="sendAct(\'cr\',{iid:' + cr.iid + ',rar:' + cr.rar + '})">⚒ ' + cr.label + '</button>'));
+      });
+      if (craftBtns.length) h += '<div style="margin-top:8px;">' + craftBtns.join("") + '</div>';
+      return h + '</div>';
+    }
+
+    function render() {
+      const root = document.getElementById("app");
+      if (!chats.length) {
+        root.innerHTML = '<div class="empty">Нет данных о чатах.<br>Отправьте <b>/app</b> в ЛС бота для синхронизации.</div>';
+        return;
+      }
+      if (selectedIdx >= chats.length) selectedIdx = 0;
+      const c = chats[selectedIdx], now = Math.floor(Date.now() / 1000), mods = c.mods || {};
+      const opts = chats.map((item, i) => '<option value="' + i + '" ' + (i === selectedIdx ? 'selected' : '') + '>💬 ' + item.title + '</option>').join("");
+      const bodyHtml = activeTab === "prof" ? renderProfile(c, now) : (activeTab === "shop" ? renderShop(c) : renderInventory(c));
+      const shopTab = mods.shop !== false ? '<button class="tab-btn ' + (activeTab === 'shop' ? 'active' : '') + '" onclick="setTab(\'shop\')">🛒 Магазин</button>' : '';
+      const invTab = mods.items !== false ? '<button class="tab-btn ' + (activeTab === 'inv' ? 'active' : '') + '" onclick="setTab(\'inv\')">🎒 Инвентарь</button>' : '';
+      root.innerHTML = '<div class="top-bar"><select class="chat-select" onchange="onChatChange(this)">' + opts + '</select></div><div class="tabs"><button class="tab-btn ' + (activeTab === 'prof' ? 'active' : '') + '" onclick="setTab(\'prof\')">🌱 Профиль</button>' + shopTab + invTab + '</div>' + bodyHtml;
+    }
+
+    function tickTimer() {
+      const el = document.getElementById("liveTimer");
+      if (!el || !chats.length) return;
+      const rem = Math.max(0, chats[selectedIdx].next_hv - Math.floor(Date.now() / 1000));
+      const tStr = fmtTime(rem);
+      if (tStr) el.textContent = tStr; else render();
+    }
+
+    const tgInit = getTg();
+    if (tgInit) { tgInit.ready(); tgInit.expand(); }
+
+    const urlData = decodeUrlData();
+    if (urlData && Array.isArray(urlData.chats) && urlData.chats.length) {
+      chats = urlData.chats;
+      saveCache({ chats: chats, ts: Date.now() });
+      render();
+    } else {
+      loadCache(saved => {
+        if (saved && Array.isArray(saved.chats)) chats = saved.chats;
+        render();
+      });
+      setTimeout(() => {
+        const el = document.getElementById("app");
+        if (el && el.textContent.indexOf("Загрузка") !== -1) render();
+      }, 1500);
+    }
+    setInterval(tickTimer, 1000);
   </script>
 </body>
 </html>
