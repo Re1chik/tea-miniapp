@@ -142,7 +142,7 @@
     window.doExchange = () => { const v = parseInt((document.getElementById("exInp")||{}).value||"0",10); if(v>0) sendAct("ex",{val:v}); };
     window.doBuyTag = () => { const v = ((document.getElementById("tagInp")||{}).value||"").trim(); if(v) sendAct("tag",{val:v.slice(0,16)}); };
 
-    };    function renderProfile(c, now) {
+    function renderProfile(c, now) {
       const rem = Math.max(0, c.next_hv - now), tStr = fmtTime(rem);
       const fertRem = Math.max(0, (c.fert_until || 0) - now);
       const fertTxt = fertRem > 0 ? ("Активен (" + fmtTime(fertRem) + ")") : "Не активен";
@@ -321,11 +321,11 @@
         h += '<div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;"><h4>👑 Панель владельца</h4>';
         (o.add_reqs || []).forEach(r => {
           h += '<div class="shop-item"><div class="shop-info"><h4>📩 Заявка #'+r.id+' от '+r.uid+'</h4><p>'+r.link+'</p></div>' +
-            '<div style="display:flex;gap:4px;"><button class="mini-btn ok" onclick="sendAct(\'oth_addreq\',{rid:'+r.id+',op:\'ok\'})">✅</button><button class="mini-btn err" onclick="sendAct(\'oth_addreq\',{rid:'+r.id+',op:\'no\'})">❌</button></div></div>';
+            '<div style="display:flex;gap:4px;"><button class="mini-btn ok" data-act="oth_addreq" data-rid="'+r.id+'" data-op="ok" onclick="onBtn(this)">✅</button><button class="mini-btn err" data-act="oth_addreq" data-rid="'+r.id+'" data-op="no" onclick="onBtn(this)">❌</button></div></div>';
         });
         (o.sugs || []).forEach(sg => {
           h += '<div class="shop-item"><div class="shop-info"><h4>💡 #'+sg.id+' ('+(sg.st===1?'В работе':'Новое')+')</h4><p>'+sg.txt+'</p></div>' +
-            '<div style="display:flex;gap:4px;">'+(sg.st===0?'<button class="mini-btn" onclick="sendAct(\'oth_sug\',{sid:'+sg.id+',op:\'acc\'})">🛠</button>':'')+'<button class="mini-btn ok" onclick="sendAct(\'oth_sug\',{sid:'+sg.id+',op:\'done\'})">✅</button></div></div>';
+            '<div style="display:flex;gap:4px;">'+(sg.st===0?'<button class="mini-btn" data-act="oth_sug" data-sid="'+sg.id+'" data-op="acc" onclick="onBtn(this)">🛠</button>':'')+'<button class="mini-btn ok" data-act="oth_sug" data-sid="'+sg.id+'" data-op="done" onclick="onBtn(this)">✅</button></div></div>';
         });
         h += '<div class="input-row" style="margin-top:8px;"><input id="wlUid" type="number" class="txt-in" placeholder="ID для белого списка" /><input id="wlUses" type="number" class="txt-in" style="max-width:70px;" value="1" /><button class="mini-btn" onclick="doWl()">🔑</button></div>';
         h += '</div>';
@@ -333,30 +333,107 @@
       return h + '</div>';
     }
 
-    window.doAdmGive = () => {
-      const tuid = parseInt((document.getElementById("admTarget")||{}).value||"0",10);
-      const kind = (document.getElementById("admKind")||{}).value||"res";
-      const raw = ((document.getElementById("admVal")||{}).value||"").trim();
+    window.onBtn = function(el) {
+      const d = el.dataset;
+      const extra = {};
+      if (d.tuid) extra.tuid = parseInt(d.tuid, 10);
+      if (d.iid) extra.iid = parseInt(d.iid, 10);
+      if (d.rid) extra.rid = parseInt(d.rid, 10);
+      if (d.sid) extra.sid = parseInt(d.sid, 10);
+      if (d.key) extra.key = d.key;
+      if (d.op) extra.op = d.op;
+      sendAct(d.act, extra);
+    };
+
+    window.doAdmGive = function() {
+      const tuid = parseInt((document.getElementById("admTarget") || {}).value || "0", 10);
+      const kind = (document.getElementById("admKind") || {}).value || "res";
+      const raw = ((document.getElementById("admVal") || {}).value || "").trim();
       if (!tuid || !raw) return;
       if (kind === "item" && raw.indexOf(":") !== -1) {
         const p = raw.split(":");
-        sendAct("adm_give", { tuid: tuid, kind: "item", iid: parseInt(p[0],10), rar: parseInt(p[1],10), val: parseInt(p[2]||"1",10) });
+        sendAct("adm_give", { tuid: tuid, kind: "item", iid: parseInt(p[0], 10), rar: parseInt(p[1], 10), val: parseInt(p[2] || "1", 10) });
       } else {
         sendAct("adm_give", { tuid: tuid, kind: kind, val: parseFloat(raw) });
       }
     };
-    window.doSavePrm = () => {
+
+    window.doSavePrm = function() {
       const vals = {};
-      ["cooldown_sec","base_min","base_max","exchange_res","unit_base_price","fert_price","shield_price","tag_price"].forEach(k => {
-        const el = document.getElementById("prm_"+k);
+      ["cooldown_sec", "base_min", "base_max", "exchange_res", "unit_base_price", "fert_price", "shield_price", "tag_price"].forEach(k => {
+        const el = document.getElementById("prm_" + k);
         if (el) vals[k] = el.value;
       });
       sendAct("cfg_save_bulk", { sec: "params", vals: vals });
     };
-    window.onerror = function(msg, url, line) {
-      var r = document.getElementById("app");
-      if (r) r.innerHTML = '<div class="empty">⚠️ Ошибка (стр. ' + line + '): ' + msg + '</div>';
+
+    window.doNewItem = function() {
+      const n = ((document.getElementById("newItmName") || {}).value || "").trim();
+      if (n) sendAct("cfg_newitem", { name: n });
     };
+    window.doSetRole = function() {
+      const u = parseInt((document.getElementById("roleUid") || {}).value || "0", 10);
+      const r = (document.getElementById("roleVal") || {}).value;
+      if (u) sendAct("cfg_role", { tuid: u, role: r });
+    };
+    window.doReqAdd = function() {
+      const l = ((document.getElementById("reqLink") || {}).value || "").trim();
+      if (l) sendAct("oth_reqadd", { link: l });
+    };
+    window.doSuggest = function() {
+      const t = ((document.getElementById("sugTxt") || {}).value || "").trim();
+      if (t) sendAct("oth_suggest", { text: t });
+    };
+    window.doWl = function() {
+      const u = parseInt((document.getElementById("wlUid") || {}).value || "0", 10);
+      const w = parseInt((document.getElementById("wlUses") || {}).value || "1", 10);
+      if (u) sendAct("oth_wl", { tuid: u, uses: w });
+    };
+
+    function render() {
+      const root = document.getElementById("app");
+      const chats = appState.chats || [];
+      if (!chats.length && activeTab !== "oth") {
+        root.innerHTML = '<div class="empty">Нет активных чатов.<br><button class="act-btn" style="margin-top:12px;" data-sub="oth" onclick="setTab(\'oth\')">📦 Перейти в «Другое»</button></div>';
+        return;
+      }
+      if (selectedIdx >= chats.length) selectedIdx = 0;
+      const c = chats[selectedIdx] || {};
+      const now = Math.floor(Date.now() / 1000);
+      const mods = c.mods || {};
+      const opts = chats.map((item, i) => '<option value="' + i + '" ' + (i === selectedIdx ? 'selected' : '') + '>💬 ' + item.title + '</option>').join("");
+
+      let bodyHtml = "";
+      if (activeTab === "prof") bodyHtml = renderProfile(c, now);
+      else if (activeTab === "shop") bodyHtml = renderShop(c);
+      else if (activeTab === "inv") bodyHtml = renderInventory(c);
+      else if (activeTab === "adm") bodyHtml = renderAdmin(c);
+      else if (activeTab === "cfg") bodyHtml = renderSettings(c);
+      else if (activeTab === "oth") bodyHtml = renderOther();
+
+      const isOwner = Boolean(appState.other && appState.other.is_owner);
+      const canAdm = (c.rank >= 1 || isOwner);
+      const canCfg = (c.rank >= 2 || (c.rank === 1 && c.perms && c.perms.settings) || isOwner);
+
+      let tabsHtml = '<button class="tab-btn ' + (activeTab === 'prof' ? 'active' : '') + '" onclick="setTab(\'prof\')">🌱 Профиль</button>';
+      if (mods.shop !== false) tabsHtml += '<button class="tab-btn ' + (activeTab === 'shop' ? 'active' : '') + '" onclick="setTab(\'shop\')">🛒 Магазин</button>';
+      if (mods.items !== false) tabsHtml += '<button class="tab-btn ' + (activeTab === 'inv' ? 'active' : '') + '" onclick="setTab(\'inv\')">🎒 Инвентарь</button>';
+      if (canAdm) tabsHtml += '<button class="tab-btn ' + (activeTab === 'adm' ? 'active' : '') + '" onclick="setTab(\'adm\')">🛠 Админ</button>';
+      if (canCfg) tabsHtml += '<button class="tab-btn ' + (activeTab === 'cfg' ? 'active' : '') + '" onclick="setTab(\'cfg\')">⚙️ Настройки</button>';
+      tabsHtml += '<button class="tab-btn ' + (activeTab === 'oth' ? 'active' : '') + '" onclick="setTab(\'oth\')">📦 Другое</button>';
+
+      const topBar = chats.length ? '<div class="top-bar"><select class="chat-select" onchange="onChatChange(this)">' + opts + '</select></div>' : '';
+      root.innerHTML = topBar + '<div class="tabs">' + tabsHtml + '</div>' + bodyHtml;
+    }
+
+    function tickTimer() {
+      const el = document.getElementById("liveTimer");
+      const chats = appState.chats || [];
+      if (!el || !chats.length) return;
+      const rem = Math.max(0, chats[selectedIdx].next_hv - Math.floor(Date.now() / 1000));
+      const tStr = fmtTime(rem);
+      if (tStr) el.textContent = tStr; else render();
+    }
 
     const tgInit = getTg();
     if (tgInit) {
