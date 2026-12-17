@@ -118,20 +118,34 @@
       return p(h) + ":" + p(m) + ":" + p(s);
     }
 
-        function sendAct(act, extra) {
+         let botUsername = "";
+
+    function toUrlB64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function sendAct(act, extra) {
       const c = chats[selectedIdx];
       if (!c) return;
       const tg = getTg();
-      if (!tg) {
-        alert("Откройте приложение внутри Telegram.");
+      if (!tg) { alert("Откройте приложение внутри Telegram."); return; }
+      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+
+      const payloadObj = Object.assign({ cid: c.id, act: act }, extra || {});
+      const payloadStr = JSON.stringify(payloadObj);
+
+      if (botUsername && typeof tg.openTelegramLink === "function") {
+        const b64 = toUrlB64(payloadStr);
+        tg.openTelegramLink("https://t.me" + "/" + botUsername + "?start=wa_" + b64);
+        if (typeof tg.close === "function") tg.close();
         return;
       }
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-      const payload = JSON.stringify(Object.assign({ cid: c.id, act: act }, extra || {}));
-      try {
-        tg.sendData(payload);
-      } catch (e) {
-        alert("Ошибка отправки: " + e);
+
+      if (typeof tg.sendData === "function") {
+        tg.sendData(payloadStr);
       }
     }
 
@@ -239,13 +253,18 @@
     const urlData = decodeUrlData();
     if (urlData && Array.isArray(urlData.chats) && urlData.chats.length) {
       chats = urlData.chats;
-      saveCache({ chats: chats, ts: Date.now() });
+      botUsername = urlData.bot || "";
+      saveCache({ chats: chats, bot: botUsername, ts: Date.now() });
       render();
     } else {
       loadCache(saved => {
-        if (saved && Array.isArray(saved.chats)) chats = saved.chats;
+        if (saved && Array.isArray(saved.chats)) {
+          chats = saved.chats;
+          botUsername = saved.bot || "";
+        }
         render();
       });
+      
       setTimeout(() => {
         const el = document.getElementById("app");
         if (el && el.textContent.indexOf("Загрузка") !== -1) render();
