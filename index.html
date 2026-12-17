@@ -14,207 +14,226 @@
       --btn: var(--tg-theme-button-color, #3b82f6);
       --btn-text: var(--tg-theme-button-text-color, #ffffff);
       --ok: #22c55e;
-      --warn: #f59e0b;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 16px; min-height: 100vh; }
-    .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-    .header h1 { font-size: 20px; font-weight: 700; }
-    .user-badge { font-size: 13px; color: var(--hint); background: var(--sec-bg); padding: 5px 10px; border-radius: 12px; }
-    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--hint); margin-bottom: 10px; display: flex; justify-content: space-between; }
-    .chat-list { display: flex; flex-direction: column; gap: 10px; }
-    .chat-card {
-      background: var(--sec-bg); border-radius: 16px; padding: 14px 16px;
-      border: 2px solid transparent; transition: 0.2s; cursor: pointer;
-    }
-    .chat-card.active { border-color: var(--btn); }
-    .chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .chat-title { font-size: 16px; font-weight: 600; }
-    .status-pill { font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 8px; }
-    .status-ready { background: rgba(34, 197, 94, 0.18); color: var(--ok); }
-    .status-wait { background: rgba(245, 158, 11, 0.18); color: var(--warn); }
-    .stats-row { display: flex; gap: 12px; font-size: 13px; color: var(--hint); }
-    .timer-box {
-      margin-top: 20px; background: var(--sec-bg); border-radius: 20px;
-      padding: 22px 16px; text-align: center;
-    }
-    .timer-label { font-size: 14px; color: var(--hint); margin-bottom: 6px; }
-    .timer-value { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; margin-bottom: 10px; }
-    .timer-ready { color: var(--ok); font-size: 26px; }
-    .stage-badge { display: inline-block; font-size: 12px; color: var(--hint); background: var(--bg); padding: 4px 12px; border-radius: 10px; }
-    .sync-note { margin-top: 14px; font-size: 11px; color: var(--hint); opacity: 0.8; }
+    body { background: var(--bg); color: var(--text); padding: 14px; min-height: 100vh; padding-bottom: 32px; }
+    .top-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .chat-select { flex: 1; background: var(--sec-bg); color: var(--text); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 11px 14px; font-size: 15px; font-weight: 600; outline: none; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; background: var(--sec-bg); padding: 5px; border-radius: 14px; }
+    .tab-btn { background: transparent; color: var(--hint); border: none; padding: 9px 6px; border-radius: 10px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .tab-btn.active { background: var(--btn); color: var(--btn-text); }
+    .card { background: var(--sec-bg); border-radius: 16px; padding: 14px 16px; margin-bottom: 12px; }
+    .card-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-title { font-size: 16px; font-weight: 700; }
+    .badge { font-size: 12px; background: var(--bg); color: var(--hint); padding: 4px 10px; border-radius: 10px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .stat-item { background: var(--bg); padding: 10px 12px; border-radius: 12px; }
+    .stat-lbl { font-size: 11px; color: var(--hint); margin-bottom: 3px; }
+    .stat-val { font-size: 15px; font-weight: 700; }
+    .info-line { display: flex; justify-content: space-between; font-size: 13px; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .info-line:last-child { border-bottom: none; }
+    .info-k { color: var(--hint); }
+    .info-v { font-weight: 600; text-align: right; }
+    .timer-box { text-align: center; padding: 14px; background: var(--bg); border-radius: 14px; margin: 10px 0; }
+    .timer-val { font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .timer-ok { color: var(--ok); font-size: 20px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .act-btn { width: 100%; background: var(--btn); color: var(--btn-text); border: none; border-radius: 14px; padding: 13px 12px; font-size: 14px; font-weight: 700; cursor: pointer; }
+    .act-btn.sec { background: var(--sec-bg); color: var(--text); border: 1px solid rgba(255,255,255,0.12); }
+    .act-btn.ok { background: var(--ok); color: #fff; }
+    .shop-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); }
+    .shop-item:last-child { border-bottom: none; }
+    .shop-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+    .shop-info p { font-size: 12px; color: var(--hint); }
+    .mini-btn { background: var(--btn); color: var(--btn-text); border: none; border-radius: 10px; padding: 9px 12px; font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .input-row { display: flex; gap: 8px; margin-top: 8px; }
+    .txt-in { flex: 1; background: var(--bg); color: var(--text); border: 1px solid rgba(255,255,255,0.15); border-radius: 10px; padding: 10px 12px; font-size: 14px; outline: none; }
+    .inv-group { padding: 10px 0; border-bottom: 1px dashed rgba(255,255,255,0.18); }
+    .inv-group:last-child { border-bottom: none; }
+    .inv-hdr { display: flex; justify-content: space-between; font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .inv-rars { font-size: 13px; color: var(--hint); line-height: 1.4; }
     .empty { background: var(--sec-bg); border-radius: 16px; text-align: center; color: var(--hint); padding: 28px 16px; line-height: 1.6; }
   </style>
 </head>
 <body>
-  <div class="header">
-    <h1>🌱 Мои чаты</h1>
-    <div class="user-badge" id="userName">Игрок</div>
-  </div>
-
-  <div id="content">
-    <div class="empty">Загрузка данных...</div>
-  </div>
-
+  <div id="app"><div class="empty">Загрузка данных...</div></div>
   <script>
     const tg = window.Telegram ? window.Telegram.WebApp : null;
-    if (tg) {
-      tg.ready();
-      tg.expand();
-      if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-        document.getElementById("userName").textContent = tg.initDataUnsafe.user.first_name;
-      }
-    }
+    if (tg) { tg.ready(); tg.expand(); }
 
     let chats = [];
     let selectedIdx = 0;
-    let isFromCache = false;
-    let updatedAt = 0;
+    let activeTab = "prof";
+    let showRewards = false;
 
     function decodeUrlData() {
       try {
-        const params = new URLSearchParams(window.location.search);
-        const raw = params.get("d");
+        const raw = new URLSearchParams(window.location.search).get("d");
         if (!raw) return null;
         let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4 !== 0) b64 += "=";
         const bin = atob(b64);
         const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
         return JSON.parse(new TextDecoder("utf-8").decode(bytes));
-      } catch (e) {
-        return null;
-      }
+      } catch (e) { return null; }
     }
 
-    function saveStateToCloud(dataObj) {
-      const jsonStr = JSON.stringify(dataObj);
-      try { localStorage.setItem("tea_chats_cache", jsonStr); } catch (e) {}
-      if (tg && tg.CloudStorage) {
-        try { tg.CloudStorage.setItem("tea_chats_cache", jsonStr); } catch (e) {}
-      }
+    function saveCache(obj) {
+      const s = JSON.stringify(obj);
+      try { localStorage.setItem("tea_full_cache", s); } catch (e) {}
+      if (tg && tg.CloudStorage) { try { tg.CloudStorage.setItem("tea_full_cache", s); } catch (e) {} }
     }
 
-    function loadStateFromCloud(callback) {
-      let localData = null;
-      try {
-        const rawLocal = localStorage.getItem("tea_chats_cache");
-        if (rawLocal) localData = JSON.parse(rawLocal);
-      } catch (e) {}
-
+    function loadCache(cb) {
+      let loc = null;
+      try { const r = localStorage.getItem("tea_full_cache"); if (r) loc = JSON.parse(r); } catch (e) {}
       if (tg && tg.CloudStorage) {
         try {
-          tg.CloudStorage.getItem("tea_chats_cache", (err, val) => {
+          tg.CloudStorage.getItem("tea_full_cache", (err, val) => {
             if (!err && val) {
               try {
-                const cloudData = JSON.parse(val);
-                if (cloudData && Array.isArray(cloudData.chats) && cloudData.chats.length) {
-                  return callback(cloudData);
-                }
+                const cd = JSON.parse(val);
+                if (cd && Array.isArray(cd.chats) && cd.chats.length) return cb(cd);
               } catch (e) {}
             }
-            callback(localData);
+            cb(loc);
           });
           return;
         } catch (e) {}
       }
-      callback(localData);
+      cb(loc);
     }
 
     function fmtTime(sec) {
       if (sec <= 0) return null;
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = sec % 60;
-      const pad = n => String(n).padStart(2, "0");
-      return `${pad(h)}:${pad(m)}:${pad(s)}`;
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      const p = n => String(n).padStart(2, "0");
+      return p(h) + ":" + p(m) + ":" + p(s);
+    }
+
+    function sendAct(act, extra) {
+      const c = chats[selectedIdx];
+      if (!c) return;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      const payload = JSON.stringify(Object.assign({ cid: c.id, act: act }, extra || {}));
+      if (tg && tg.sendData) tg.sendData(payload);
+      else alert("Откройте Mini App через кнопку /app в боте.");
+    }
+
+    window.onChatChange = function(sel) { selectedIdx = parseInt(sel.value, 10) || 0; showRewards = false; render(); };
+    window.setTab = function(tab) { activeTab = tab; showRewards = false; render(); };
+    window.toggleRewards = function(v) { showRewards = v; render(); };
+
+    window.doExchange = function() {
+      const val = parseInt((document.getElementById("exInp") || {}).value || "0", 10);
+      if (!val || val <= 0) { if (tg && tg.showAlert) tg.showAlert("Введите число больше 0!"); return; }
+      sendAct("ex", { val: val });
+    };
+
+    window.doBuyTag = function() {
+      const val = ((document.getElementById("tagInp") || {}).value || "").trim();
+      if (!val) { if (tg && tg.showAlert) tg.showAlert("Введите желаемый тег!"); return; }
+      sendAct("tag", { val: val.slice(0, 16) });
+    };
+    function renderProfile(c, now) {
+      const rem = Math.max(0, c.next_hv - now), tStr = fmtTime(rem);
+      const fertRem = Math.max(0, (c.fert_until || 0) - now);
+      const fertTxt = fertRem > 0 ? ("Активен (" + fmtTime(fertRem) + ")") : "Не активен";
+      const pityTxt = (c.fails >= 2) ? "гарант" : ((c.fails || 0) + "/2");
+      const mods = c.mods || {};
+
+      let btns = '<div class="btn-row">';
+      if (mods.harvest !== false) btns += '<button class="act-btn ' + (rem === 0 ? 'ok' : '') + '" onclick="sendAct(\'hv\')">' + c.res_icon + ' ' + (c.tx.harv_btn || 'Собрать') + '</button>';
+      if (mods.water !== false) btns += '<button class="act-btn sec" onclick="sendAct(\'wt\')">🎲 ' + (c.tx.water_btn || 'Бонус') + '</button>';
+      btns += '</div>';
+
+      const timerEl = tStr ? '<div class="timer-val" id="liveTimer">' + tStr + '</div>' : '<div class="timer-val timer-ok">✅ Готов к сбору!</div>';
+
+      return '<div class="card">' +
+        '<div class="card-hdr"><div class="card-title">' + c.unit_icon + ' ' + (c.tx.menu_title || 'Профиль') + '</div><div class="badge">🏔 ' + c.stage + '</div></div>' +
+        '<div class="stat-grid">' +
+          '<div class="stat-item"><div class="stat-lbl">' + c.res_icon + ' ' + (c.names.res || 'Ресурс') + '</div><div class="stat-val">' + c.res_fmt + '</div></div>' +
+          '<div class="stat-item"><div class="stat-lbl">' + c.curr_icon + ' ' + (c.names.curr || 'Валюта') + '</div><div class="stat-val">' + c.curr + '</div></div>' +
+          '<div class="stat-item"><div class="stat-lbl">' + c.unit_icon + ' ' + (c.names.unit || 'Юниты') + '</div><div class="stat-val">' + c.units + ' шт. (×' + c.mult + ')</div></div>' +
+          '<div class="stat-item"><div class="stat-lbl">🔥 Стрик</div><div class="stat-val">' + c.streak + ' дн.</div></div>' +
+        '</div>' +
+        '<div class="timer-box"><div style="font-size:12px;color:var(--hint);margin-bottom:4px;">До следующего сбора</div>' + timerEl + '</div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_shield || '🛡 Защита') + '</span><span class="info-v">' + c.shields + '/5</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_fert || '⚡ Ускоритель') + '</span><span class="info-v">' + fertTxt + '</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_bonus || '🎲 Эффект бонуса') + '</span><span class="info-v">' + c.w_eff + ' (' + pityTxt + ')</span></div>' +
+        '<div class="info-line"><span class="info-k">' + (c.tx.lbl_tries || '📊 Попыток сегодня') + '</span><span class="info-v">' + c.uses_left + ' из ' + c.water_limit + '</span></div>' +
+        btns + '</div>';
+    }
+
+    function renderShop(c) {
+      const mods = c.mods || {};
+      if (showRewards) {
+        return '<div class="card"><div class="card-hdr"><div class="card-title">🏆 Награды</div><div class="badge">' + c.curr_icon + ' ' + c.curr + '</div></div>' +
+          '<div class="shop-info" style="margin-bottom:10px;"><h4>🏷 Смена тега в чате — ' + c.tag_price + ' ' + c.names.curr + '</h4><p>Персональный тег в группе (до 16 символов)</p></div>' +
+          '<div class="input-row"><input class="txt-in" id="tagInp" maxlength="16" placeholder="Новый тег..." /><button class="mini-btn" onclick="doBuyTag()">Купить</button></div>' +
+          '<button class="act-btn sec" style="margin-top:14px;" onclick="toggleRewards(false)">🔙 Назад в магазин</button></div>';
+      }
+      let h = '<div class="card"><div class="card-hdr"><div class="card-title">🛒 ' + (c.tx.shop_title || 'Магазин') + '</div><div class="badge">' + c.res_icon + ' ' + c.res_fmt + ' | ' + c.curr_icon + ' ' + c.curr + '</div></div>';
+      if (mods.exchange !== false) {
+        const maxC = Math.floor(c.res_raw / (c.ex_rate || 1000));
+        h += '<div style="padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.06);"><div class="shop-info"><h4>' + c.curr_icon + ' Обмен на валюту (' + c.ex_rate_fmt + ' = 1)</h4><p>Хватит на: <b>' + maxC + '</b> ' + c.names.curr + '</p></div><div class="input-row"><input class="txt-in" id="exInp" type="number" min="1" placeholder="Кол-во валюты..." /><button class="mini-btn" onclick="doExchange()">Обменять</button></div></div>';
+      }
+      if (c.lock_units && c.reached_req) {
+        h += '<div class="shop-item"><div class="shop-info"><h4>🏔 Переход на «' + c.next_stage + '»</h4><p>Достигнут лимит юнитов!</p></div><button class="mini-btn" onclick="sendAct(\'stg\')">Перейти</button></div>';
+      } else {
+        if (mods.units !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + c.unit_icon + ' ' + (c.tx.shop_buy || 'Купить юнит') + ' #' + (c.units + 1) + '</h4><p>Увеличивает множитель</p></div><button class="mini-btn" onclick="sendAct(\'tr\')">' + c.u_price + ' ' + c.curr_icon + '</button></div>';
+        if (!c.lock_units && c.has_next) h += '<div class="shop-item"><div class="shop-info"><h4>🏔 Переход на «' + c.next_stage + '»</h4><p>Нужно: ' + c.req_units + ' юн., ' + c.req_curr + ' вал.</p></div><button class="mini-btn" onclick="sendAct(\'stg\')">Перейти</button></div>';
+      }
+      if (mods.fert !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + (c.tx.fert_name || '⚡ Ускоритель (24ч)') + '</h4><p>Снижает время ожидания</p></div><button class="mini-btn" onclick="sendAct(\'mn\')">' + c.fert_price + ' ' + c.curr_icon + '</button></div>';
+      if (mods.shield !== false) h += '<div class="shop-item"><div class="shop-info"><h4>' + (c.tx.shield_name || '🛡 Защита стрика') + '</h4><p>Спасает серию (' + c.shields + '/5)</p></div><button class="mini-btn" onclick="sendAct(\'sd\')">' + c.shield_price + ' ' + c.curr_icon + '</button></div>';
+      if (mods.tag_reward !== false) h += '<div class="shop-item"><div class="shop-info"><h4>🏆 Награды</h4><p>Смена тега и бонусы</p></div><button class="mini-btn" onclick="toggleRewards(true)">Открыть</button></div>';
+      return h + '</div>';
+    }
+
+    function renderInventory(c) {
+      const inv = c.inv || [];
+      let h = '<div class="card"><div class="card-hdr"><div class="card-title">🎒 Инвентарь</div><div class="badge">+' + c.item_flat + ' | +' + c.item_mult + '×</div></div>';
+      if (!inv.length) return h + '<p style="color:var(--hint);font-size:13px;text-align:center;padding:16px 0;">Инвентарь пуст.</p></div>';
+      let craftBtns = [];
+      inv.forEach(g => {
+        h += '<div class="inv-group"><div class="inv-hdr"><span>' + g.name + '</span><span class="badge">' + g.bonus + '</span></div><div class="inv-rars">' + g.rars + '</div></div>';
+        if (Array.isArray(g.crafts)) g.crafts.forEach(cr => craftBtns.push('<button class="mini-btn" style="width:100%;margin-top:6px;" onclick="sendAct(\'cr\',{iid:' + cr.iid + ',rar:' + cr.rar + '})">⚒ ' + cr.label + '</button>'));
+      });
+      if (craftBtns.length) h += '<div style="margin-top:8px;">' + craftBtns.join("") + '</div>';
+      return h + '</div>';
     }
 
     function render() {
-      const root = document.getElementById("content");
+      const root = document.getElementById("app");
       if (!chats.length) {
-        root.innerHTML = `<div class="empty">Для первой синхронизации откройте приложение через кнопку <b>«📱 Открыть Mini App»</b> в меню бота (<b>/panel ➔ Другое</b>).<br><br>После этого можно будет заходить напрямую через кнопку внизу Telegram.</div>`;
+        root.innerHTML = '<div class="empty">Нет данных о чатах.<br>Отправьте <b>/app</b> в ЛС бота для синхронизации.</div>';
         return;
       }
-
       if (selectedIdx >= chats.length) selectedIdx = 0;
-      const now = Math.floor(Date.now() / 1000);
-      let listHtml = `<div class="section-title"><span>Выберите чат</span><span>${isFromCache ? "☁️ Из памяти" : "🟢 Актуально"}</span></div><div class="chat-list">`;
-
-      chats.forEach((c, idx) => {
-        const rem = Math.max(0, c.next_hv - now);
-        const tStr = fmtTime(rem);
-        const activeCls = idx === selectedIdx ? "active" : "";
-        const pill = tStr
-          ? `<span class="status-pill status-wait">⏳ ${tStr}</span>`
-          : `<span class="status-pill status-ready">✅ Готово</span>`;
-
-        listHtml += `
-          <div class="chat-card ${activeCls}" onclick="selectChat(${idx})">
-            <div class="chat-top">
-              <div class="chat-title">${c.title}</div>
-              ${pill}
-            </div>
-            <div class="stats-row">
-              <span>${c.res_icon} ${c.res}</span>
-              <span>${c.curr_icon} ${c.curr}</span>
-              <span>${c.unit_icon} ${c.units} шт.</span>
-            </div>
-          </div>
-        `;
-      });
-      listHtml += `</div>`;
-
-      const cur = chats[selectedIdx];
-      const curRem = Math.max(0, cur.next_hv - now);
-      const curStr = fmtTime(curRem);
-
-      let syncTxt = "";
-      if (updatedAt > 0) {
-        const d = new Date(updatedAt * 1000);
-        const pad = n => String(n).padStart(2, "0");
-        syncTxt = `<div class="sync-note">Синхронизировано: ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`;
-      }
-
-      const timerHtml = `
-        <div class="timer-box">
-          <div class="timer-label">Таймер до сбора — <b>${cur.title}</b></div>
-          ${curStr
-            ? `<div class="timer-value">${curStr}</div>`
-            : `<div class="timer-value timer-ready">✅ Можно собирать!</div>`
-          }
-          <div class="stage-badge">🏔 ${cur.stage}</div>
-          ${syncTxt}
-        </div>
-      `;
-
-      root.innerHTML = listHtml + timerHtml;
+      const c = chats[selectedIdx], now = Math.floor(Date.now() / 1000), mods = c.mods || {};
+      const opts = chats.map((item, i) => '<option value="' + i + '" ' + (i === selectedIdx ? 'selected' : '') + '>💬 ' + item.title + '</option>').join("");
+      const bodyHtml = activeTab === "prof" ? renderProfile(c, now) : (activeTab === "shop" ? renderShop(c) : renderInventory(c));
+      const shopTab = mods.shop !== false ? '<button class="tab-btn ' + (activeTab === 'shop' ? 'active' : '') + '" onclick="setTab(\'shop\')">🛒 Магазин</button>' : '';
+      const invTab = mods.items !== false ? '<button class="tab-btn ' + (activeTab === 'inv' ? 'active' : '') + '" onclick="setTab(\'inv\')">🎒 Инвентарь</button>' : '';
+      root.innerHTML = '<div class="top-bar"><select class="chat-select" onchange="onChatChange(this)">' + opts + '</select></div>' +
+        '<div class="tabs"><button class="tab-btn ' + (activeTab === 'prof' ? 'active' : '') + '" onclick="setTab(\'prof\')">🌱 Профиль</button>' + shopTab + invTab + '</div>' + bodyHtml;
     }
 
-    window.selectChat = function(idx) {
-      selectedIdx = idx;
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.selectionChanged();
-      render();
-    };
+    function tickTimer() {
+      const el = document.getElementById("liveTimer");
+      if (!el || !chats.length) return;
+      const rem = Math.max(0, chats[selectedIdx].next_hv - Math.floor(Date.now() / 1000));
+      const tStr = fmtTime(rem);
+      if (tStr) el.textContent = tStr; else render();
+    }
 
-    const urlPayload = decodeUrlData();
-    if (urlPayload && Array.isArray(urlPayload.chats) && urlPayload.chats.length) {
-      chats = urlPayload.chats;
-      isFromCache = false;
-      updatedAt = Math.floor(Date.now() / 1000);
-      saveStateToCloud({ chats: chats, updated_at: updatedAt });
-      render();
+    const urlData = decodeUrlData();
+    if (urlData && Array.isArray(urlData.chats) && urlData.chats.length) {
+      chats = urlData.chats; saveCache({ chats: chats }); render();
     } else {
-      loadStateFromCloud((saved) => {
-        if (saved && Array.isArray(saved.chats) && saved.chats.length) {
-          chats = saved.chats;
-          isFromCache = true;
-          updatedAt = saved.updated_at || 0;
-        }
-        render();
-      });
+      loadCache(saved => { if (saved && Array.isArray(saved.chats)) chats = saved.chats; render(); });
     }
-
-    setInterval(render, 1000);
+    setInterval(tickTimer, 1000);
   </script>
 </body>
 </html>
