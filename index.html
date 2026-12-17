@@ -316,54 +316,6 @@
       });
       sendAct("cfg_save_bulk", { sec: "params", vals: vals });
     };
-    window.doNewItem = () => { const n = ((document.getElementById("newItmName")||{}).value||"").trim(); if(n) sendAct("cfg_newitem",{name:n}); };
-    window.doSetRole = () => { const u = parseInt((document.getElementById("roleUid")||{}).value||"0",10); const r = (document.getElementById("roleVal")||{}).value; if(u) sendAct("cfg_role",{tuid:u,role:r}); };
-    window.doReqAdd = () => { const l = ((document.getElementById("reqLink")||{}).value||"").trim(); if(l) sendAct("oth_reqadd",{link:l}); };
-    window.doSuggest = () => { const t = ((document.getElementById("sugTxt")||{}).value||"").trim(); if(t) sendAct("oth_suggest",{text:t}); };
-    window.doWl = () => { const u = parseInt((document.getElementById("wlUid")||{}).value||"0",10); const w = parseInt((document.getElementById("wlUses")||{}).value||"1",10); if(u) sendAct("oth_wl",{tuid:u,uses:w}); };
-
-    function render() {
-      const root = document.getElementById("app");
-      const chats = appState.chats || [];
-      if (!chats.length && activeTab !== "oth") {
-        root.innerHTML = '<div class="empty">Нет активных чатов.<br><button class="act-btn" style="margin-top:12px;" onclick="setTab(\'oth\')">📦 Перейти в «Другое»</button></div>';
-        return;
-      }
-      if (selectedIdx >= chats.length) selectedIdx = 0;
-      const c = chats[selectedIdx] || {}, now = Math.floor(Date.now() / 1000), mods = c.mods || {};
-      const opts = chats.map((item, i) => '<option value="' + i + '" ' + (i === selectedIdx ? 'selected' : '') + '>💬 ' + item.title + '</option>').join("");
-
-      let bodyHtml = "";
-      if (activeTab === "prof") bodyHtml = renderProfile(c, now);
-      else if (activeTab === "shop") bodyHtml = renderShop(c);
-      else if (activeTab === "inv") bodyHtml = renderInventory(c);
-      else if (activeTab === "adm") bodyHtml = renderAdmin(c);
-      else if (activeTab === "cfg") bodyHtml = renderSettings(c);
-      else if (activeTab === "oth") bodyHtml = renderOther();
-
-      const canAdm = (c.rank >= 1 || (appState.other && appState.other.is_owner));
-      const canCfg = (c.rank >= 2 || (c.rank === 1 && c.perms && c.perms.settings) || (appState.other && appState.other.is_owner));
-
-      let tabsHtml = '<button class="tab-btn '+(activeTab==='prof'?'active':'')+'" onclick="setTab(\'prof\')">🌱 Профиль</button>';
-      if (mods.shop !== false) tabsHtml += '<button class="tab-btn '+(activeTab==='shop'?'active':'')+'" onclick="setTab(\'shop\')">🛒 Магазин</button>';
-      if (mods.items !== false) tabsHtml += '<button class="tab-btn '+(activeTab==='inv'?'active':'')+'" onclick="setTab(\'inv\')">🎒 Инвентарь</button>';
-      if (canAdm) tabsHtml += '<button class="tab-btn '+(activeTab==='adm'?'active':'')+'" onclick="setTab(\'adm\')">🛠 Админ</button>';
-      if (canCfg) tabsHtml += '<button class="tab-btn '+(activeTab==='cfg'?'active':'')+'" onclick="setTab(\'cfg\')">⚙️ Настройки</button>';
-      tabsHtml += '<button class="tab-btn '+(activeTab==='oth'?'active':'')+'" onclick="setTab(\'oth\')">📦 Другое</button>';
-
-      root.innerHTML = (chats.length ? '<div class="top-bar"><select class="chat-select" onchange="onChatChange(this)">' + opts + '</select></div>' : '') +
-        '<div class="tabs">' + tabsHtml + '</div>' + bodyHtml;
-    }
-
-    function tickTimer() {
-      const el = document.getElementById("liveTimer");
-      const chats = appState.chats || [];
-      if (!el || !chats.length) return;
-      const rem = Math.max(0, chats[selectedIdx].next_hv - Math.floor(Date.now() / 1000));
-      const tStr = fmtTime(rem);
-      if (tStr) el.textContent = tStr; else render();
-    }
-
     window.onerror = function(msg, url, line) {
       var r = document.getElementById("app");
       if (r) r.innerHTML = '<div class="empty">⚠️ Ошибка (стр. ' + line + '): ' + msg + '</div>';
