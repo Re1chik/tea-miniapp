@@ -21,7 +21,7 @@
     .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
     .header h1 { font-size: 20px; font-weight: 700; }
     .user-badge { font-size: 13px; color: var(--hint); background: var(--sec-bg); padding: 5px 10px; border-radius: 12px; }
-    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--hint); margin-bottom: 10px; }
+    .section-title { font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--hint); margin-bottom: 10px; display: flex; justify-content: space-between; }
     .chat-list { display: flex; flex-direction: column; gap: 10px; }
     .chat-card {
       background: var(--sec-bg); border-radius: 16px; padding: 14px 16px;
@@ -42,6 +42,7 @@
     .timer-value { font-size: 36px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; margin-bottom: 10px; }
     .timer-ready { color: var(--ok); font-size: 26px; }
     .stage-badge { display: inline-block; font-size: 12px; color: var(--hint); background: var(--bg); padding: 4px 12px; border-radius: 10px; }
+    .sync-note { margin-top: 14px; font-size: 11px; color: var(--hint); opacity: 0.8; }
     .empty { background: var(--sec-bg); border-radius: 16px; text-align: center; color: var(--hint); padding: 28px 16px; line-height: 1.6; }
   </style>
 </head>
@@ -51,7 +52,9 @@
     <div class="user-badge" id="userName">Игрок</div>
   </div>
 
-  <div id="content"></div>
+  <div id="content">
+    <div class="empty">Загрузка данных...</div>
+  </div>
 
   <script>
     const tg = window.Telegram ? window.Telegram.WebApp : null;
@@ -63,24 +66,59 @@
       }
     }
 
-    function decodeData() {
+    let chats = [];
+    let selectedIdx = 0;
+    let isFromCache = false;
+    let updatedAt = 0;
+
+    function decodeUrlData() {
       try {
         const params = new URLSearchParams(window.location.search);
         const raw = params.get("d");
-        if (!raw) return { error: "no_param" };
+        if (!raw) return null;
         let b64 = raw.replace(/-/g, "+").replace(/_/g, "/");
         while (b64.length % 4 !== 0) b64 += "=";
         const bin = atob(b64);
         const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
         return JSON.parse(new TextDecoder("utf-8").decode(bytes));
       } catch (e) {
-        return { error: String(e) };
+        return null;
       }
     }
 
-    const payload = decodeData();
-    const chats = (payload && Array.isArray(payload.chats)) ? payload.chats : [];
-    let selectedIdx = 0;
+    function saveStateToCloud(dataObj) {
+      const jsonStr = JSON.stringify(dataObj);
+      try { localStorage.setItem("tea_chats_cache", jsonStr); } catch (e) {}
+      if (tg && tg.CloudStorage) {
+        try { tg.CloudStorage.setItem("tea_chats_cache", jsonStr); } catch (e) {}
+      }
+    }
+
+    function loadStateFromCloud(callback) {
+      let localData = null;
+      try {
+        const rawLocal = localStorage.getItem("tea_chats_cache");
+        if (rawLocal) localData = JSON.parse(rawLocal);
+      } catch (e) {}
+
+      if (tg && tg.CloudStorage) {
+        try {
+          tg.CloudStorage.getItem("tea_chats_cache", (err, val) => {
+            if (!err && val) {
+              try {
+                const cloudData = JSON.parse(val);
+                if (cloudData && Array.isArray(cloudData.chats) && cloudData.chats.length) {
+                  return callback(cloudData);
+                }
+              } catch (e) {}
+            }
+            callback(localData);
+          });
+          return;
+        } catch (e) {}
+      }
+      callback(localData);
+    }
 
     function fmtTime(sec) {
       if (sec <= 0) return null;
@@ -94,15 +132,13 @@
     function render() {
       const root = document.getElementById("content");
       if (!chats.length) {
-        const hint = (payload && payload.error === "no_param")
-          ? "Для загрузки актуальных таймеров откройте приложение через кнопку <b>«📱 Открыть Mini App»</b> в меню бота (<b>/panel ➔ Другое</b>)."
-          : "У вас пока нет активных чатов в базе бота.<br>Напишите команду сбора в группе или откройте <b>/panel ➔ Другое</b>.";
-        root.innerHTML = `<div class="empty">${hint}</div>`;
+        root.innerHTML = `<div class="empty">Для первой синхронизации откройте приложение через кнопку <b>«📱 Открыть Mini App»</b> в меню бота (<b>/panel ➔ Другое</b>).<br><br>После этого можно будет заходить напрямую через кнопку внизу Telegram.</div>`;
         return;
       }
 
+      if (selectedIdx >= chats.length) selectedIdx = 0;
       const now = Math.floor(Date.now() / 1000);
-      let listHtml = `<div class="section-title">Выберите чат</div><div class="chat-list">`;
+      let listHtml = `<div class="section-title"><span>Выберите чат</span><span>${isFromCache ? "☁️ Из памяти" : "🟢 Актуально"}</span></div><div class="chat-list">`;
 
       chats.forEach((c, idx) => {
         const rem = Math.max(0, c.next_hv - now);
@@ -132,6 +168,13 @@
       const curRem = Math.max(0, cur.next_hv - now);
       const curStr = fmtTime(curRem);
 
+      let syncTxt = "";
+      if (updatedAt > 0) {
+        const d = new Date(updatedAt * 1000);
+        const pad = n => String(n).padStart(2, "0");
+        syncTxt = `<div class="sync-note">Синхронизировано: ${pad(d.getHours())}:${pad(d.getMinutes())}</div>`;
+      }
+
       const timerHtml = `
         <div class="timer-box">
           <div class="timer-label">Таймер до сбора — <b>${cur.title}</b></div>
@@ -140,6 +183,7 @@
             : `<div class="timer-value timer-ready">✅ Можно собирать!</div>`
           }
           <div class="stage-badge">🏔 ${cur.stage}</div>
+          ${syncTxt}
         </div>
       `;
 
@@ -152,7 +196,24 @@
       render();
     };
 
-    render();
+    const urlPayload = decodeUrlData();
+    if (urlPayload && Array.isArray(urlPayload.chats) && urlPayload.chats.length) {
+      chats = urlPayload.chats;
+      isFromCache = false;
+      updatedAt = Math.floor(Date.now() / 1000);
+      saveStateToCloud({ chats: chats, updated_at: updatedAt });
+      render();
+    } else {
+      loadStateFromCloud((saved) => {
+        if (saved && Array.isArray(saved.chats) && saved.chats.length) {
+          chats = saved.chats;
+          isFromCache = true;
+          updatedAt = saved.updated_at || 0;
+        }
+        render();
+      });
+    }
+
     setInterval(render, 1000);
   </script>
 </body>
