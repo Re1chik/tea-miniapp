@@ -127,12 +127,56 @@
       return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
 
-    function sendAct(act, extra) {
-      const c = chats[selectedIdx];
-      if (!c) return;
+        let userId = 0;
+
+    function showToast(txt) {
+      if (!txt) return;
+      let el = document.getElementById("toastBox");
+      if (!el) {
+        el = document.createElement("div");
+        el.id = "toastBox";
+        el.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;z-index:9999;box-shadow:0 4px 14px rgba(0,0,0,0.4);transition:0.25s;";
+        document.body.appendChild(el);
+      }
+      el.textContent = txt;
+      el.style.opacity = "1";
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => { el.style.opacity = "0"; }, 2600);
+    }
+
+    async function callApi(act, extra) {
       const tg = getTg();
-      if (!tg) { alert("Откройте приложение внутри Telegram."); return; }
-      if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      if (!userId && tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+        userId = tg.initDataUnsafe.user.id;
+      }
+      if (!userId) return;
+      const c = chats[selectedIdx];
+      const body = Object.assign({ uid: userId, cid: c ? c.id : 0, act: act }, extra || {});
+      try {
+        const r = await fetch("/api/act", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        });
+        const res = await r.json();
+        if (res.ok && Array.isArray(res.chats)) {
+          chats = res.chats;
+          saveCache({ chats: chats, uid: userId, ts: Date.now() });
+          render();
+          if (res.msg) showToast(res.msg);
+        } else if (res.error) {
+          showToast("⚠️ " + res.error);
+        }
+      } catch (e) {
+        showToast("⚠️ Нет связи с сервером бота");
+      }
+    }
+
+    function sendAct(act, extra) {
+      const tg = getTg();
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+      callApi(act, extra);
+    }
 
       const payloadObj = Object.assign({ cid: c.id, act: act }, extra || {});
       const payloadStr = JSON.stringify(payloadObj);
