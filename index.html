@@ -292,28 +292,26 @@
     }
 
     const tgInit = getTg();
-    if (tgInit) { tgInit.ready(); tgInit.expand(); }
+    if (tgInit) {
+      tgInit.ready();
+      tgInit.expand();
+      if (tgInit.initDataUnsafe && tgInit.initDataUnsafe.user) {
+        userId = tgInit.initDataUnsafe.user.id;
+      }
+    }
 
     const urlData = decodeUrlData();
     if (urlData && Array.isArray(urlData.chats) && urlData.chats.length) {
       chats = urlData.chats;
-      botUsername = urlData.bot || "";
-      saveCache({ chats: chats, bot: botUsername, ts: Date.now() });
+      saveCache({ chats: chats, uid: userId, ts: Date.now() });
       render();
     } else {
       loadCache(saved => {
-        if (saved && Array.isArray(saved.chats)) {
-          chats = saved.chats;
-          botUsername = saved.bot || "";
-        }
+        if (saved && Array.isArray(saved.chats)) chats = saved.chats;
         render();
       });
-      
-      setTimeout(() => {
-        const el = document.getElementById("app");
-        if (el && el.textContent.indexOf("Загрузка") !== -1) render();
-      }, 1500);
     }
+    if (userId) callApi("sync");
     setInterval(tickTimer, 1000);
   </script>
 </body>
