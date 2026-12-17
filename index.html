@@ -118,20 +118,23 @@
       return p(h) + ":" + p(m) + ":" + p(s);
     }
 
-    function sendAct(act, extra) {
+        function sendAct(act, extra) {
       const c = chats[selectedIdx];
       if (!c) return;
       const tg = getTg();
-      if (!tg) { alert("Откройте приложение внутри Telegram."); return; }
-      if (!tg.initData) {
-        const msg = "Чтобы нажимать кнопки действий, откройте Mini App через команду /app в ЛС бота.";
-        if (tg.showAlert) tg.showAlert(msg); else alert(msg);
+      if (!tg) {
+        alert("Откройте приложение внутри Telegram.");
         return;
       }
       if (tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
       const payload = JSON.stringify(Object.assign({ cid: c.id, act: act }, extra || {}));
-      tg.sendData(payload);
+      try {
+        tg.sendData(payload);
+      } catch (e) {
+        alert("Ошибка отправки: " + e);
+      }
     }
+
 
     window.onChatChange = function(sel) { selectedIdx = parseInt(sel.value, 10) || 0; showRewards = false; render(); };
     window.setTab = function(tab) { activeTab = tab; showRewards = false; render(); };
